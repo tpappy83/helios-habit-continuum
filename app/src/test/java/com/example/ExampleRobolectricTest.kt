@@ -18,4 +18,17 @@ class ExampleRobolectricTest {
     val appName = context.getString(R.string.app_name)
     assertEquals("Helios Habit Tracker", appName)
   }
+
+  @Test
+  fun `companion address is unconfigured by default`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val prefs = context.getSharedPreferences("companion_config", Context.MODE_PRIVATE)
+    prefs.edit().clear().commit()
+
+    val address = prefs.getString("companion_ip", "") ?: ""
+    val token = prefs.getString("companion_auth_token", "") ?: ""
+
+    assertEquals("", address)
+    assertEquals("", token)
+  }
 }

@@ -41,16 +41,17 @@ When the Windows Companion starts, look at the status bar at the bottom or the t
 1. Open the Helios Android app on your phone.
 2. Navigate to the **Today** tab and scroll down to the **Windows Companion Twin Sync** card.
 3. In the **Windows Companion IP Address** field, enter the local IP of your PC (the IP you saw in Step A, e.g., `192.168.1.104` or `10.0.0.12`).
-4. Press **Sync Now** to test connection! 
-5. In the **Desktop & Browser Telemetry** card right above, toggle **Start Server** on.
+4. Copy the pairing token printed in the Windows companion console into the **Companion pairing token** field.
+5. Press **Sync Now** to test the authenticated connection.
+6. In the **Desktop & Browser Telemetry** card right above, toggle **Start Server** on.
 
 ---
 
-## ⚡ Real-Time Auto-Synchronization
+## ⚡ Synchronization
 
 Once configured, the twin architecture operates entirely automatically:
 - **PC to Android**: Every 2 seconds, your PC broadcasts its active window process and intensity metrics to Android. On Android, you can click **"AI Discover Habits from Telemetry"** to have Gemini analyze your computer use and generate habit suggestions (e.g., "Take a break after 90 mins of VS Code!").
-- **Android to PC**: Whenever you check in a habit on your Android phone, or progress increases, Android automatically fires a background update to port `9092` on your computer. Your Windows HUD updates instantly, celebrating streaks and showing your real-time daily progress bar!
+- **Android to PC**: Android sends habit data only when you press **Sync Now**. The request must include the companion's pairing token.
 
 ---
 

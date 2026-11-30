@@ -20,6 +20,8 @@ import json
 import socket
 import threading
 import traceback
+import secrets
+import hmac
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
 # Standard GUI imports
@@ -53,6 +55,22 @@ except ImportError:
 # --- CONFIGURATION & GLOBAL STATES ---
 ANDROID_SERVER_PORT = 9090
 COMPANION_SERVER_PORT = 9092
+
+def load_or_create_companion_token():
+    token_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".helios_companion_token")
+    try:
+        with open(token_file, "r", encoding="utf-8") as handle:
+            token = handle.read().strip()
+            if token:
+                return token
+    except FileNotFoundError:
+        pass
+    token = os.getenv("HELIOS_COMPANION_TOKEN") or secrets.token_urlsafe(32)
+    with open(token_file, "w", encoding="utf-8") as handle:
+        handle.write(token)
+    return token
+
+COMPANION_AUTH_TOKEN = load_or_create_companion_token()
 
 class CompanionState:
     def __init__(self):
@@ -204,11 +222,20 @@ class AndroidSyncHandler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header('Access-Control-Allow-Origin', '*')
         self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type, Authorization')
         self.end_headers()
 
     def do_POST(self):
         if self.path == "/sync_from_android":
+            authorization = self.headers.get("Authorization", "")
+            scheme, separator, supplied_token = authorization.partition(" ")
+            if (not separator or scheme.lower() != "bearer"
+                    or not hmac.compare_digest(supplied_token.strip(), COMPANION_AUTH_TOKEN)):
+                self.send_response(401)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({"status": "unauthorized"}).encode("utf-8"))
+                return
             content_length = int(self.headers['Content-Length'])
             post_data = self.rfile.read(content_length)
             
@@ -253,6 +280,8 @@ def start_incoming_server():
             httpd = HTTPServer(server_address, AndroidSyncHandler)
             state.receiver_status = f"Active (Port {COMPANION_SERVER_PORT})"
             print(f"[Sync Server] Live & listening for Android sync signals on port {COMPANION_SERVER_PORT}...")
+            print("[Pairing] Enter this token in the Android companion settings:")
+            print(COMPANION_AUTH_TOKEN)
             while state.is_running:
                 httpd.handle_request()
         except Exception as e:
