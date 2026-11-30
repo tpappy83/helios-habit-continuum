@@ -21,9 +21,12 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 
 internal fun escapeCsvField(value: Any?): String {
     val str = value?.toString() ?: ""
-    val formulaStart = str.trimStart().firstOrNull()?.let {
-        it == '=' || it == '+' || it == '-' || it == '@' ||
-            it == '\t' || it == '\r' || it == '\n'
+    val firstCharacter = str.firstOrNull()
+    val firstContentCharacter = str.trimStart { it.isWhitespace() }.firstOrNull()
+    val formulaStart = firstCharacter?.let {
+        it == '\t' || it == '\r' || it == '\n'
+    } == true || firstContentCharacter?.let {
+        it == '=' || it == '+' || it == '-' || it == '@'
     } == true
     val safeText = if (formulaStart) "'$str" else str
     if (safeText.contains(",") || safeText.contains("\"") || safeText.contains("\n") || safeText.contains("\r")) {

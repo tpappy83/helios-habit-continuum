@@ -30,5 +30,6 @@ class ExampleUnitTest {
     assertEquals("'-SUM(A1:A2)", escapeCsvField("-SUM(A1:A2)"))
     assertEquals("'@SUM(A1:A2)", escapeCsvField("@SUM(A1:A2)"))
     assertEquals("'  =SUM(A1:A2)", escapeCsvField("  =SUM(A1:A2)"))
+    assertEquals("'\\tSUM(A1:A2)", escapeCsvField("\tSUM(A1:A2)"))
   }
 }
