@@ -1,5 +1,6 @@
 package com.example
 
+import com.example.ui.viewmodel.buildCompanionSyncUrl
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -28,5 +29,24 @@ class ExampleUnitTest {
     assertEquals("\"text, with comma\"", escapeCsvField("text, with comma"))
     assertEquals("\"text with \"\"quotes\"\"\"", escapeCsvField("text with \"quotes\""))
     assertEquals("\"text with\nnewline\"", escapeCsvField("text with\nnewline"))
+  }
+
+  @Test
+  fun companionSyncRequiresHttps() {
+    assertEquals(
+      "https://192.168.1.20:9092/sync_from_android",
+      buildCompanionSyncUrl("192.168.1.20")
+    )
+    assertEquals(
+      "https://companion.local/sync_from_android",
+      buildCompanionSyncUrl("https://companion.local")
+    )
+
+    try {
+      buildCompanionSyncUrl("http://192.168.1.20:9092")
+      fail("Plaintext companion URLs must be rejected")
+    } catch (_: IllegalArgumentException) {
+      // Expected
+    }
   }
 }

@@ -19,6 +19,21 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 
+internal fun buildCompanionSyncUrl(config: String): String {
+    val cleaned = config.trim().trimEnd('/')
+    require(cleaned.isNotEmpty()) { "Companion address is required" }
+
+    val lowered = cleaned.lowercase()
+    require(!lowered.startsWith("http" + "://")) { "Companion sync requires HTTPS" }
+
+    val baseUrl = when {
+        lowered.startsWith("https://") -> cleaned
+        else -> "https://${cleaned}${if (cleaned.contains(":")) "" else ":9092"}"
+    }
+
+    return if (baseUrl.endsWith("/sync_from_android")) baseUrl else "$baseUrl/sync_from_android"
+}
+
 class HabitViewModel(application: Application) : AndroidViewModel(application) {
     private val database = AppDatabase.getDatabase(application)
     private val repository = HabitRepository(
@@ -564,12 +579,7 @@ class HabitViewModel(application: Application) : AndroidViewModel(application) {
                 val mediaType = "application/json; charset=utf-8".toMediaTypeOrNull()
                 val body = jsonPayload.toString().toRequestBody(mediaType)
                 
-                val cleanedIp = ip.trim()
-                val url = if (cleanedIp.startsWith("http://") || cleanedIp.startsWith("https://")) {
-                    if (cleanedIp.endsWith("/sync_from_android")) cleanedIp else "$cleanedIp/sync_from_android"
-                } else {
-                    if (cleanedIp.contains(":")) "http://$cleanedIp/sync_from_android" else "http://$cleanedIp:9092/sync_from_android"
-                }
+                val url = buildCompanionSyncUrl(ip)
 
                 val request = Request.Builder()
                     .url(url)
