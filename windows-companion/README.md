@@ -29,6 +29,11 @@ Ensure you have Python 3.8+ installed on your computer. You can download it from
    - Automatically install required dependencies (`psutil`, `pynput`, `pywin32`) from `requirements.txt`.
    - Start the twin companion app.
 
+The incoming Android sync listener requires TLS. Set `HELIOS_TLS_CERT` and
+`HELIOS_TLS_KEY` to the paths of a PEM certificate and private key before
+starting the companion. Without both variables, the companion refuses to start
+the sync listener rather than fall back to plaintext HTTP.
+
 ### 3. Bidirectional Setup (Link Android and Windows)
 
 #### Step A: Configure Target IP on Windows Companion
