@@ -19,6 +19,19 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 
+internal fun escapeCsvField(value: Any?): String {
+    val raw = value?.toString() ?: ""
+    val str = if (raw.trimStart().firstOrNull()?.let { it in "=+-@" } == true) {
+        "'" + raw
+    } else {
+        raw
+    }
+    if (str.contains(",") || str.contains("\"") || str.contains("\n") || str.contains("\r")) {
+        return "\"" + str.replace("\"", "\"\"") + "\""
+    }
+    return str
+}
+
 class HabitViewModel(application: Application) : AndroidViewModel(application) {
     private val database = AppDatabase.getDatabase(application)
     private val repository = HabitRepository(
@@ -509,14 +522,6 @@ class HabitViewModel(application: Application) : AndroidViewModel(application) {
                 onResult("ERROR: ${e.message}")
             }
         }
-    }
-
-    private fun escapeCsvField(value: Any?): String {
-        val str = value?.toString() ?: ""
-        if (str.contains(",") || str.contains("\"") || str.contains("\n") || str.contains("\r")) {
-            return "\"" + str.replace("\"", "\"\"") + "\""
-        }
-        return str
     }
 
     fun saveCompanionIp(ip: String) {
