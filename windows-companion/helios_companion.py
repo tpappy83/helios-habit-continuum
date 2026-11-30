@@ -260,6 +260,7 @@ def start_incoming_server():
                 httpd.server_close()
                 return
             context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            context.minimum_version = ssl.TLSVersion.TLSv1_2
             context.load_cert_chain(certfile=cert_file, keyfile=key_file)
             httpd.socket = context.wrap_socket(httpd.socket, server_side=True)
             state.receiver_status = f"HTTPS Active (Port {COMPANION_SERVER_PORT})"
