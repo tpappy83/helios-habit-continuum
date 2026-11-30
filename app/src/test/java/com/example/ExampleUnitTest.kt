@@ -1,5 +1,6 @@
 package com.example
 
+import com.example.ui.viewmodel.escapeCsvField
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -16,17 +17,18 @@ class ExampleUnitTest {
 
   @Test
   fun testCsvFieldEscaping() {
-    fun escapeCsvField(value: Any?): String {
-      val str = value?.toString() ?: ""
-      if (str.contains(",") || str.contains("\"") || str.contains("\n") || str.contains("\r")) {
-        return "\"" + str.replace("\"", "\"\"") + "\""
-      }
-      return str
-    }
-
     assertEquals("normal text", escapeCsvField("normal text"))
     assertEquals("\"text, with comma\"", escapeCsvField("text, with comma"))
     assertEquals("\"text with \"\"quotes\"\"\"", escapeCsvField("text with \"quotes\""))
     assertEquals("\"text with\nnewline\"", escapeCsvField("text with\nnewline"))
+  }
+
+  @Test
+  fun testCsvFormulaInjectionIsNeutralized() {
+    assertEquals("'=SUM(A1:A2)", escapeCsvField("=SUM(A1:A2)"))
+    assertEquals("'+SUM(A1:A2)", escapeCsvField("+SUM(A1:A2)"))
+    assertEquals("'-SUM(A1:A2)", escapeCsvField("-SUM(A1:A2)"))
+    assertEquals("'@SUM(A1:A2)", escapeCsvField("@SUM(A1:A2)"))
+    assertEquals("'  =SUM(A1:A2)", escapeCsvField("  =SUM(A1:A2)"))
   }
 }
