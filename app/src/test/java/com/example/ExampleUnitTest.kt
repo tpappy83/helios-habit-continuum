@@ -1,5 +1,7 @@
 package com.example
 
+import com.example.ui.viewmodel.buildCompanionSyncUrl
+
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -28,5 +30,19 @@ class ExampleUnitTest {
     assertEquals("\"text, with comma\"", escapeCsvField("text, with comma"))
     assertEquals("\"text with \"\"quotes\"\"\"", escapeCsvField("text with \"quotes\""))
     assertEquals("\"text with\nnewline\"", escapeCsvField("text with\nnewline"))
+  }
+
+  @Test
+  fun companionSyncRequiresHttps() {
+    assertEquals(
+      "https://192.168.1.104:9092/sync_from_android",
+      buildCompanionSyncUrl("192.168.1.104")
+    )
+    assertEquals(
+      "https://companion.example/sync_from_android",
+      buildCompanionSyncUrl("https://companion.example")
+    )
+    assertNull(buildCompanionSyncUrl("http://192.168.1.104:9092"))
+    assertNull(buildCompanionSyncUrl(""))
   }
 }

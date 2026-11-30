@@ -18,6 +18,7 @@ import sys
 import time
 import json
 import socket
+import ssl
 import threading
 import traceback
 from http.server import HTTPServer, BaseHTTPRequestHandler
@@ -246,13 +247,24 @@ class AndroidSyncHandler(BaseHTTPRequestHandler):
         pass
 
 def start_incoming_server():
-    """Spins up a lightweight background HTTP listener to absorb Android events."""
+    """Spins up a TLS-only listener to absorb Android events."""
     def server_run():
         server_address = ('', COMPANION_SERVER_PORT)
         try:
             httpd = HTTPServer(server_address, AndroidSyncHandler)
-            state.receiver_status = f"Active (Port {COMPANION_SERVER_PORT})"
-            print(f"[Sync Server] Live & listening for Android sync signals on port {COMPANION_SERVER_PORT}...")
+            cert_file = os.getenv("HELIOS_TLS_CERT")
+            key_file = os.getenv("HELIOS_TLS_KEY")
+            if not cert_file or not key_file:
+                state.receiver_status = "HTTPS certificate not configured"
+                print("[Sync Server] HTTPS disabled: set HELIOS_TLS_CERT and HELIOS_TLS_KEY.")
+                httpd.server_close()
+                return
+            context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            context.minimum_version = ssl.TLSVersion.TLSv1_2
+            context.load_cert_chain(certfile=cert_file, keyfile=key_file)
+            httpd.socket = context.wrap_socket(httpd.socket, server_side=True)
+            state.receiver_status = f"HTTPS Active (Port {COMPANION_SERVER_PORT})"
+            print(f"[Sync Server] HTTPS listening for Android sync signals on port {COMPANION_SERVER_PORT}...")
             while state.is_running:
                 httpd.handle_request()
         except Exception as e:

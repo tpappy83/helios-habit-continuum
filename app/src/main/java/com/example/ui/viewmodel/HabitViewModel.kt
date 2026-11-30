@@ -19,6 +19,19 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 
+fun buildCompanionSyncUrl(ip: String): String? {
+    val cleanedIp = ip.trim()
+    if (cleanedIp.isEmpty()) return null
+    if (cleanedIp.startsWith("http://", ignoreCase = true)) return null
+    if (cleanedIp.startsWith("https://", ignoreCase = true)) {
+        return if (cleanedIp.endsWith("/sync_from_android")) cleanedIp
+        else "$cleanedIp/sync_from_android"
+    }
+    if (cleanedIp.contains("://")) return null
+    val hostAndPort = if (cleanedIp.contains(":")) cleanedIp else "$cleanedIp:9092"
+    return "https://$hostAndPort/sync_from_android"
+}
+
 class HabitViewModel(application: Application) : AndroidViewModel(application) {
     private val database = AppDatabase.getDatabase(application)
     private val repository = HabitRepository(
@@ -564,11 +577,13 @@ class HabitViewModel(application: Application) : AndroidViewModel(application) {
                 val mediaType = "application/json; charset=utf-8".toMediaTypeOrNull()
                 val body = jsonPayload.toString().toRequestBody(mediaType)
                 
-                val cleanedIp = ip.trim()
-                val url = if (cleanedIp.startsWith("http://") || cleanedIp.startsWith("https://")) {
-                    if (cleanedIp.endsWith("/sync_from_android")) cleanedIp else "$cleanedIp/sync_from_android"
-                } else {
-                    if (cleanedIp.contains(":")) "http://$cleanedIp/sync_from_android" else "http://$cleanedIp:9092/sync_from_android"
+                val url = buildCompanionSyncUrl(ip)
+                if (url == null) {
+                    _isSyncingToCompanion.value = false
+                    viewModelScope.launch(kotlinx.coroutines.Dispatchers.Main) {
+                        onResult(false, "HTTPS is required; enter an https:// address")
+                    }
+                    return@launch
                 }
 
                 val request = Request.Builder()
