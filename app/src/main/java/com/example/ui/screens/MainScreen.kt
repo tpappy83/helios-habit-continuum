@@ -1247,8 +1247,10 @@ fun HabitsTab(
         // ------------------ WINDOWS COMPANION TWIN SYNC ------------------
         item {
             val companionIp by viewModel.companionIpAddress.collectAsStateWithLifecycle()
+            val companionAuthToken by viewModel.companionAuthToken.collectAsStateWithLifecycle()
             val isSyncingToCompanion by viewModel.isSyncingToCompanion.collectAsStateWithLifecycle()
             var ipInput by remember(companionIp) { mutableStateOf(companionIp) }
+            var authTokenInput by remember(companionAuthToken) { mutableStateOf(companionAuthToken) }
             val context = LocalContext.current
 
             Card(
@@ -1326,14 +1328,13 @@ fun HabitsTab(
                                 ),
                                 shape = RoundedCornerShape(12.dp)
                             )
-
                             Button(
                                 onClick = {
                                     viewModel.syncToWindowsCompanion(context) { success, msg ->
                                         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                                     }
                                 },
-                                enabled = !isSyncingToCompanion,
+                                enabled = !isSyncingToCompanion && companionIp.isNotBlank() && companionAuthToken.isNotBlank(),
                                 colors = ButtonDefaults.buttonColors(containerColor = SleekPrimary),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
@@ -1349,6 +1350,23 @@ fun HabitsTab(
                                     }
                                 }
                             }
+
+                            OutlinedTextField(
+                                value = authTokenInput,
+                                onValueChange = {
+                                    authTokenInput = it
+                                    viewModel.saveCompanionAuthToken(it)
+                                },
+                                label = { Text("Companion pairing token") },
+                                placeholder = { Text("Shown in the Windows companion console") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = SleekPrimary,
+                                    unfocusedBorderColor = SleekBorder
+                                ),
+                                shape = RoundedCornerShape(12.dp)
+                            )
                         }
                     }
 
@@ -1366,13 +1384,13 @@ fun HabitsTab(
                             Text("⚡", fontSize = 16.sp)
                             Column {
                                 Text(
-                                    text = "Auto-Sync Enabled",
+                                    text = "Manual Sync",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp,
                                     color = SleekText
                                 )
                                 Text(
-                                    text = "Habit check-ins will automatically update the Windows overlay in real time.",
+                                    text = "Pair with your companion, then sync explicitly. Habit check-ins are not sent automatically.",
                                     fontSize = 11.sp,
                                     color = SleekGrayText
                                 )

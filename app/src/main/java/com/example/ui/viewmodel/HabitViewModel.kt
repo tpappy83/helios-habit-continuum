@@ -81,8 +81,10 @@ class HabitViewModel(application: Application) : AndroidViewModel(application) {
     val isAnalyzingTelemetry: StateFlow<Boolean> = _isAnalyzingTelemetry.asStateFlow()
 
     private val companionPrefs = application.getSharedPreferences("companion_config", android.content.Context.MODE_PRIVATE)
-    private val _companionIpAddress = MutableStateFlow(companionPrefs.getString("companion_ip", "10.0.2.2") ?: "10.0.2.2")
+    private val _companionIpAddress = MutableStateFlow(companionPrefs.getString("companion_ip", "") ?: "")
     val companionIpAddress: StateFlow<String> = _companionIpAddress.asStateFlow()
+    private val _companionAuthToken = MutableStateFlow(companionPrefs.getString("companion_auth_token", "") ?: "")
+    val companionAuthToken: StateFlow<String> = _companionAuthToken.asStateFlow()
 
     private val _isSyncingToCompanion = MutableStateFlow(false)
     val isSyncingToCompanion: StateFlow<Boolean> = _isSyncingToCompanion.asStateFlow()
@@ -107,8 +109,6 @@ class HabitViewModel(application: Application) : AndroidViewModel(application) {
     fun incrementProgress(habitId: Int, value: Int) {
         viewModelScope.launch {
             repository.incrementHabitProgress(habitId, value)
-            // Auto-sync back to twin companion on Windows
-            syncToWindowsCompanion(getApplication())
         }
     }
 
@@ -524,8 +524,18 @@ class HabitViewModel(application: Application) : AndroidViewModel(application) {
         _companionIpAddress.value = ip
     }
 
+    fun saveCompanionAuthToken(token: String) {
+        companionPrefs.edit().putString("companion_auth_token", token.trim()).apply()
+        _companionAuthToken.value = token.trim()
+    }
+
     fun syncToWindowsCompanion(context: android.content.Context, onResult: (Boolean, String) -> Unit = { _, _ -> }) {
         val ip = _companionIpAddress.value
+        val authToken = _companionAuthToken.value
+        if (ip.trim().isEmpty() || authToken.trim().isEmpty()) {
+            onResult(false, "Configure the companion IP address and pairing token.")
+            return
+        }
         val currentHabits = habits.value
         val stats = userStats.value
 
@@ -574,6 +584,7 @@ class HabitViewModel(application: Application) : AndroidViewModel(application) {
                 val request = Request.Builder()
                     .url(url)
                     .post(body)
+                    .header("Authorization", "Bearer " + authToken.trim())
                     .build()
 
                 client.newCall(request).execute().use { response ->
