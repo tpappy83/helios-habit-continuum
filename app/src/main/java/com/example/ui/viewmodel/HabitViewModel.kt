@@ -458,7 +458,7 @@ class HabitViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try {
                 val currentLogs = logs.value
-                val exportDir = context.getExternalFilesDir(null) ?: context.cacheDir
+                val exportDir = context.cacheDir
                 if (!exportDir.exists()) {
                     exportDir.mkdirs()
                 }
