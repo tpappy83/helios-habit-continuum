@@ -19,6 +19,22 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 
+internal fun escapeCsvField(value: Any?): String {
+    val str = value?.toString() ?: ""
+    val firstCharacter = str.firstOrNull()
+    val firstContentCharacter = str.trimStart { it.isWhitespace() }.firstOrNull()
+    val formulaStart = firstCharacter?.let {
+        it == '\t' || it == '\r' || it == '\n'
+    } == true || firstContentCharacter?.let {
+        it == '=' || it == '+' || it == '-' || it == '@'
+    } == true
+    val safeText = if (formulaStart) "'$str" else str
+    if (safeText.contains(",") || safeText.contains("\"") || safeText.contains("\n") || safeText.contains("\r")) {
+        return "\"" + safeText.replace("\"", "\"\"") + "\""
+    }
+    return safeText
+}
+
 class HabitViewModel(application: Application) : AndroidViewModel(application) {
     private val database = AppDatabase.getDatabase(application)
     private val repository = HabitRepository(
@@ -509,14 +525,6 @@ class HabitViewModel(application: Application) : AndroidViewModel(application) {
                 onResult("ERROR: ${e.message}")
             }
         }
-    }
-
-    private fun escapeCsvField(value: Any?): String {
-        val str = value?.toString() ?: ""
-        if (str.contains(",") || str.contains("\"") || str.contains("\n") || str.contains("\r")) {
-            return "\"" + str.replace("\"", "\"\"") + "\""
-        }
-        return str
     }
 
     fun saveCompanionIp(ip: String) {
